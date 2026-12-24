@@ -1,0 +1,190 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Bird</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #222;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+}
+canvas {
+  width: min(100vw, 420px);
+  height: auto;
+  border: 4px solid white;
+  border-radius: 12px;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+<canvas id="game" width="400" height="600"></canvas>
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let bird, pipes, score, gameOver, started;
+let frame = 0;
+
+function reset() {
+  bird = {x: 90, y: 280, velocity: 0};
+  pipes = [];
+  score = 0;
+  frame = 0;
+  gameOver = false;
+  started = false;
+}
+
+function flap() {
+  if (gameOver) {
+    reset();
+    return;
+  }
+  started = true;
+  bird.velocity = -7;
+}
+
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") {
+    e.preventDefault();
+    flap();
+  }
+});
+canvas.addEventListener("click", flap);
+canvas.addEventListener("touchstart", e => {
+  e.preventDefault();
+  flap();
+}, {passive:false});
+
+function drawBird() {
+  ctx.fillStyle = "#FFD700";
+  ctx.beginPath();
+  ctx.arc(bird.x, bird.y, 17, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle = "white";
+  ctx.beginPath();
+  ctx.arc(bird.x+7, bird.y-6, 6, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle = "black";
+  ctx.beginPath();
+  ctx.arc(bird.x+9, bird.y-6, 2.5, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle = "#ff7400";
+  ctx.beginPath();
+  ctx.moveTo(bird.x+14,bird.y);
+  ctx.lineTo(bird.x+27,bird.y+5);
+  ctx.lineTo(bird.x+14,bird.y+9);
+  ctx.fill();
+}
+
+function drawPipe(pipe) {
+  ctx.fillStyle = "#20bd4b";
+  ctx.fillRect(pipe.x, 0, 55, pipe.top);
+  ctx.fillRect(pipe.x-5, pipe.top-20, 65, 20);
+
+  ctx.fillRect(pipe.x, pipe.bottom, 55, 600-pipe.bottom);
+  ctx.fillRect(pipe.x-5, pipe.bottom, 65, 20);
+}
+
+function update() {
+  ctx.fillStyle = "#70d8ff";
+  ctx.fillRect(0,0,400,600);
+
+  // Chmurki
+  ctx.fillStyle = "rgba(255,255,255,0.8)";
+  for(let i=0;i<4;i++){
+    let x = (i*130-frame*0.4)%500;
+    ctx.beginPath();
+    ctx.arc(x,100+i%2*90,22,0,Math.PI*2);
+    ctx.arc(x+25,95+i%2*90,28,0,Math.PI*2);
+    ctx.arc(x+50,105+i%2*90,20,0,Math.PI*2);
+    ctx.fill();
+  }
+
+  if(started && !gameOver) {
+    bird.velocity += 0.38;
+    bird.y += bird.velocity;
+    frame++;
+
+    if(frame%95===0){
+      let top = 100+Math.random()*180;
+      pipes.push({x:400,top,bottom:top+155,passed:false});
+    }
+
+    pipes.forEach(p => {
+      p.x -= 2.5;
+
+      if(!p.passed && p.x+55<bird.x){
+        score++;
+        p.passed=true;
+      }
+
+      if(
+        bird.x+13>p.x &&
+        bird.x-13<p.x+55 &&
+        (bird.y-13<p.top || bird.y+13>p.bottom)
+      ) gameOver=true;
+    });
+
+    pipes = pipes.filter(p=>p.x>-70);
+
+    if(bird.y>570 || bird.y<0) gameOver=true;
+  }
+
+  pipes.forEach(drawPipe);
+
+  // Ziemia
+  ctx.fillStyle="#d6b34c";
+  ctx.fillRect(0,580,400,20);
+  ctx.fillStyle="#49bc35";
+  ctx.fillRect(0,575,400,8);
+
+  drawBird();
+
+  ctx.fillStyle="white";
+  ctx.strokeStyle="#333";
+  ctx.lineWidth=3;
+  ctx.font="bold 38px Arial";
+  ctx.textAlign="center";
+  ctx.strokeText(score,200,55);
+  ctx.fillText(score,200,55);
+
+  if(!started && !gameOver){
+    ctx.fillStyle="white";
+    ctx.font="bold 25px Arial";
+    ctx.fillText("HAPPY BIRD",200,250);
+    ctx.font="18px Arial";
+    ctx.fillText("Kliknij lub naciśnij SPACJĘ",200,330);
+  }
+
+  if(gameOver){
+    ctx.fillStyle="rgba(0,0,0,0.6)";
+    ctx.fillRect(0,0,400,600);
+    ctx.fillStyle="white";
+    ctx.font="bold 36px Arial";
+    ctx.fillText("KONIEC GRY!",200,250);
+    ctx.font="24px Arial";
+    ctx.fillText("Wynik: "+score,200,305);
+    ctx.font="18px Arial";
+    ctx.fillText("Kliknij, aby zagrać ponownie",200,370);
+  }
+
+  requestAnimationFrame(update);
+}
+
+reset();
+update();
+</script>
+</body>
+</html>
